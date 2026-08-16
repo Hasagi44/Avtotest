@@ -1,0 +1,18 @@
+# IDE
+.idea/
+
+# Python virtual environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Test reports
+allure-results/
+allure-report/
+allure-resulte/
+
+# Local configuration and secrets
+.env
+resources/urls.properties
+
