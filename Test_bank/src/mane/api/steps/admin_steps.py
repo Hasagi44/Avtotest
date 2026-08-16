@@ -41,3 +41,10 @@ class AdminSteps(BaseSteps):
             ResponseSpecs.request_ok()
         ).post(login_user_request)
         return response
+
+    def login_admin(self):
+        login_request = LoginUserRequest(
+            username="admin",
+            password="123456"
+        )
+        return self.login_user(login_request)
