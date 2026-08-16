@@ -105,7 +105,7 @@ Allure    -> показывает шаги, запросы, ответы и ре
 1. ТЕСТ: ЧТО МЫ ПРОВЕРЯЕМ
 
 Файл:
-C:\Users\User\PycharmProjects\Avtotests\Test_bank\src\mane\api\tests\Credit_repay_test.py
+C:\Users\User\PycharmProjects\Avtotests\Test_bank\src\mane\api\tests\credit_repay_test.py
 
 Строка 20: test_repay_credit_valid
 
@@ -440,4 +440,3 @@ API. Связанные банковские сущности удаляются
 4. После рассказа ответить вслух на шесть встречных вопросов.
 5. Если не можешь объяснить строку кода простыми словами — открыть её и снова
    пройти цепочку от теста до HTTP-запроса.
-

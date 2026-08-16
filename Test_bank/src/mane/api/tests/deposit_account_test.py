@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from Test_bank.src.mane.api.classes.api_manager import ApiManager
 from Test_bank.src.mane.api.db.crud.account_crud import AccountCrudDb
+from Test_bank.src.mane.api.generators.test_data_generator import TestDataGenerator
 from Test_bank.src.mane.api.models.create_account_response import CreateAccountResponse
 from Test_bank.src.mane.api.models.create_user_request import CreateUserRequest
 from Test_bank.src.mane.api.models.deposit_request import DepositRequest
@@ -23,7 +24,7 @@ class TestDepositAccount:
     ):
         deposit_request = DepositRequest(
             accountId=created_account.id,
-            amount=1500.5
+            amount=TestDataGenerator.positive_amount()
         )
 
         response = api_manager.user_steps.deposit_account(
@@ -31,24 +32,29 @@ class TestDepositAccount:
             deposit_request
         )
 
-        assert response.id == created_account.id
-        assert response.balance == created_account.balance + deposit_request.amount
+        assert response.id == created_account.id, "Ожидали пополнение выбранного банковского счёта"
+        assert response.balance == deposit_request.amount, "Ожидали баланс счёта, равный внесённой сумме"
 
         account_from_db = AccountCrudDb.get_account_by_id(db_session, created_account.id)
-        assert account_from_db is not None, "Счёт не найден в БД"
-        assert account_from_db.balance == response.balance
+        assert account_from_db, "Ожидали найти пополненный счёт в БД"
+        assert account_from_db.balance == response.balance, "Ожидали совпадение баланса счёта в API и БД"
 
     @allure.title("Ошибка пополнения несуществующего счёта")
+    @pytest.mark.parametrize(
+        "nonexistent_account_id,deposit_amount",
+        [(999999999, 1500.5)]
+    )
     def test_deposit_nonexistent_account(
         self,
         db_session: Session,
         api_manager: ApiManager,
-        create_user_request: CreateUserRequest
+        create_user_request: CreateUserRequest,
+        nonexistent_account_id: int,
+        deposit_amount: float
     ):
-        nonexistent_account_id = 999999999
         deposit_request = DepositRequest(
             accountId=nonexistent_account_id,
-            amount=1500.5
+            amount=deposit_amount
         )
 
         api_manager.user_steps.deposit_to_nonexistent_account(
@@ -57,4 +63,4 @@ class TestDepositAccount:
         )
 
         account_from_db = AccountCrudDb.get_account_by_id(db_session, nonexistent_account_id)
-        assert account_from_db is None, "Несуществующий счёт найден в БД"
+        assert not account_from_db, "Ожидали, что несуществующий счёт отсутствует в БД"

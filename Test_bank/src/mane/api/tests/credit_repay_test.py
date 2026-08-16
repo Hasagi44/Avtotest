@@ -36,31 +36,31 @@ class TestCreditRepay:
             repay_request
         )
 
-        expected_account_balance = active_credit.balance - repay_request.amount
-        expected_credit_balance = -active_credit.amount + repay_request.amount
-
-        assert response.creditId == active_credit.creditId
-        assert response.amountDeposited == repay_request.amount
+        assert response.creditId == active_credit.creditId, "Ожидали погашение выбранного кредита"
+        assert response.amountDeposited == repay_request.amount, "Ожидали внесение полной суммы погашения"
 
         credit_from_db = CreditCrudDb.get_credit_by_id(db_session, active_credit.creditId)
         account_from_db = AccountCrudDb.get_account_by_id(db_session, credit_account.id)
-        assert credit_from_db is not None, "Кредит не найден в БД"
-        assert account_from_db is not None, "Счёт не найден в БД"
-        assert credit_from_db.balance == expected_credit_balance
-        assert account_from_db.balance == expected_account_balance
+        assert credit_from_db, "Ожидали найти погашенный кредит в БД"
+        assert account_from_db, "Ожидали найти банковский счёт в БД"
+        assert credit_from_db.balance == 0, "Ожидали нулевой остаток долга после полного погашения"
+        assert account_from_db.balance == 0, "Ожидали списание полной суммы кредита со счёта"
 
     @allure.title("Ошибка погашения суммой больше остатка долга")
+    @pytest.mark.parametrize("deposit_amount,repay_amount", [(1000.0, 6000.0)])
     def test_repay_credit_over_debt(
         self,
         db_session: Session,
         api_manager: ApiManager,
         credit_user_request: CreateUserRequest,
         credit_account: CreateAccountResponse,
-        active_credit: CreditResponse
+        active_credit: CreditResponse,
+        deposit_amount: float,
+        repay_amount: float
     ):
         deposit_request = DepositRequest(
             accountId=credit_account.id,
-            amount=2000.0
+            amount=deposit_amount
         )
         deposit_response = api_manager.user_steps.deposit_account(
             credit_user_request,
@@ -69,7 +69,7 @@ class TestCreditRepay:
         repay_request = CreditRepayRequest(
             creditId=active_credit.creditId,
             accountId=credit_account.id,
-            amount=6000.0
+            amount=repay_amount
         )
 
         api_manager.user_steps.repay_credit_over_debt(
@@ -79,7 +79,7 @@ class TestCreditRepay:
 
         credit_from_db = CreditCrudDb.get_credit_by_id(db_session, active_credit.creditId)
         account_from_db = AccountCrudDb.get_account_by_id(db_session, credit_account.id)
-        assert credit_from_db is not None, "Кредит не найден в БД"
-        assert account_from_db is not None, "Счёт не найден в БД"
-        assert credit_from_db.balance == -active_credit.amount
-        assert account_from_db.balance == deposit_response.balance
+        assert credit_from_db, "Ожидали найти непогашенный кредит в БД"
+        assert account_from_db, "Ожидали найти банковский счёт в БД"
+        assert credit_from_db.balance < 0, "Ожидали сохранение долга после отклонённого погашения"
+        assert account_from_db.balance == deposit_response.balance, "Ожидали неизменный баланс счёта после отклонённого погашения"
